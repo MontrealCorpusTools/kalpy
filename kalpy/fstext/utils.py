@@ -1,9 +1,12 @@
 """Utility functions for working with fstext"""
+from __future__ import annotations
+
 import typing
 
-import pynini
-
 from _kalpy.fstext import ConstFst, VectorFst
+
+if typing.TYPE_CHECKING:
+    import pynini
 
 
 def kaldi_to_pynini(fst: typing.Union[VectorFst, ConstFst]) -> pynini.Fst:
@@ -20,6 +23,8 @@ def kaldi_to_pynini(fst: typing.Union[VectorFst, ConstFst]) -> pynini.Fst:
     :class:`~pynini.Fst`
         FST for use in pynini
     """
+    from kalpy.fstext._pynini import pynini
+
     return pynini.Fst.read_from_string(fst.write_to_string())
 
 
