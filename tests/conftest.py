@@ -3,9 +3,10 @@ import pathlib
 import subprocess
 from io import BytesIO
 
-import librosa
 import pytest
 import soundfile
+
+from kalpy.data import _load_audio
 
 
 @pytest.fixture(scope="session")
@@ -82,13 +83,7 @@ def reference_mfcc_path(wav_path, reference_dir):
         env=os.environ,
     )
 
-    wave, _ = librosa.load(
-        wav_path,
-        sr=16000,
-        offset=0.0,
-        duration=26.72325,
-        mono=False,
-    )
+    wave = _load_audio(wav_path, channel=0, sr=16000, offset=0.0, duration=26.72325)
     bio = BytesIO()
     soundfile.write(bio, wave, samplerate=16000, format="WAV")
     mfcc_proc.stdin.write(f"1-1\t".encode("utf8"))
