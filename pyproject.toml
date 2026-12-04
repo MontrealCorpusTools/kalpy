@@ -46,6 +46,8 @@ docs = [
 minimum-version = "build-system.requires"
 build-dir = "build/{wheel_tag}"
 wheel.packages = ["kalpy"]
+cmake.build-type = "Release"
+install.strip = true
 sdist.exclude = [
     ".github/",
     "docs/",
