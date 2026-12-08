@@ -9,12 +9,10 @@ import re
 import typing
 from dataclasses import dataclass
 
-import pynini
-import pywrapfst
-
 from _kalpy.fstext import VectorFst
 from _kalpy.lat import WordAlignLatticeLexiconInfo
 from kalpy.exceptions import LexiconError, PhonesToPronunciationsError
+from kalpy.fstext._pynini import pynini, pywrapfst
 from kalpy.gmm.data import CtmInterval, HierarchicalCtm, WordCtmInterval
 
 G2PCompiler = None
