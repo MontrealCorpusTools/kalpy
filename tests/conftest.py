@@ -47,9 +47,8 @@ def temp_dir(test_dir):
 
 
 @pytest.fixture(scope="session")
-def reference_dir(test_dir):
-    p = test_dir.joinpath("kaldi")
-    return p
+def reference_dir(tmp_path_factory):
+    return tmp_path_factory.mktemp("kaldi")
 
 
 @pytest.fixture(scope="session")
@@ -244,10 +243,11 @@ def reference_trans_path(
     fmllr_options,
     sat_align_model_path,
     sat_model_path,
+    reference_first_pass_ali_path,
 ):
     ark_path = reference_dir.joinpath("trans.ark")
     scp_path = reference_dir.joinpath("trans.scp")
-    ali_path = reference_dir.joinpath("ali_first_pass.ark")
+    ali_path = reference_first_pass_ali_path
     spk2utt = reference_dir.joinpath("spk2utt.scp")
 
     post_proc = subprocess.Popen(
@@ -379,6 +379,33 @@ def sat_temp_dir(temp_dir):
 
 
 @pytest.fixture(scope="session")
+def sat_mfcc_path(wav_path, sat_temp_dir):
+    from kalpy.data import Segment
+    from kalpy.feat.mfcc import MfccComputer
+
+    ark_path = sat_temp_dir.joinpath("mfccs.ark")
+    feature_generator = MfccComputer(snip_edges=False, dither=0, use_energy=False)
+    segments = {"1-1": Segment(wav_path, begin=0.0, end=26.72325)}
+    feature_generator.export_feats(ark_path, segments.items(), write_scp=True, compress=False)
+    return ark_path
+
+
+@pytest.fixture(scope="session")
+def sat_cmvn_path(sat_mfcc_path, sat_temp_dir):
+    from kalpy.data import KaldiMapping
+    from kalpy.feat.cmvn import CmvnComputer
+    from kalpy.feat.data import FeatureArchive
+
+    ark_path = sat_temp_dir.joinpath("cmvn.ark")
+    spk2utt = KaldiMapping()
+    spk2utt["1"] = ["1-1"]
+    feature_archive = FeatureArchive(sat_mfcc_path)
+    CmvnComputer(online=False).export_cmvn(ark_path, feature_archive, spk2utt, write_scp=True)
+    feature_archive.close()
+    return ark_path
+
+
+@pytest.fixture(scope="session")
 def dictionaries_dir(test_dir):
     return test_dir.joinpath("dictionaries")
 
@@ -502,6 +529,13 @@ def sat_phones():
 @pytest.fixture(scope="session")
 def wav_path(wav_dir):
     return wav_dir.joinpath("acoustic_corpus.wav")
+
+
+@pytest.fixture(scope="session")
+def wav_scp_path(reference_dir, wav_path):
+    scp_path = reference_dir.joinpath("wav.scp")
+    scp_path.write_text(f"1-1 {wav_path.resolve()}\n")
+    return scp_path
 
 
 @pytest.fixture(scope="session")

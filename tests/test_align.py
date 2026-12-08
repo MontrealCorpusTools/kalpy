@@ -40,6 +40,8 @@ def test_align(mono_tree_path, mono_model_path, dictionary_path, mono_temp_dir):
 
 @pytest.mark.order(3)
 def test_align_sat_first_pass(
+    sat_mfcc_path,
+    sat_cmvn_path,
     sat_tree_path,
     sat_align_model_path,
     sat_lda_mat_path,
@@ -53,7 +55,7 @@ def test_align_sat_first_pass(
     lc = LexiconCompiler(position_dependent_phones=False, phones=sat_phones)
     lc.load_pronunciations(sat_dictionary_path)
 
-    cmvn_file_name = sat_temp_dir.joinpath("cmvn.ark")
+    cmvn_file_name = sat_cmvn_path
     alignments_file_name = sat_temp_dir.joinpath("ali.ark")
     word_file_name = sat_temp_dir.joinpath("words.ark")
     training_graph_archive = FstArchive(sat_temp_dir.joinpath("fsts.ark"))
@@ -61,7 +63,7 @@ def test_align_sat_first_pass(
     textgrid_name = sat_temp_dir.joinpath("first_pass.TextGrid")
     utt2spk["1-1"] = "1"
     feature_archive = FeatureArchive(
-        sat_temp_dir.joinpath("mfccs.ark"),
+        sat_mfcc_path,
         utt2spk=utt2spk,
         cmvn_file_name=cmvn_file_name,
         lda_mat_file_name=sat_lda_mat_path,
@@ -93,6 +95,8 @@ def test_align_sat_first_pass(
 
 @pytest.mark.order(5)
 def test_align_sat_second_pass(
+    sat_mfcc_path,
+    sat_cmvn_path,
     sat_tree_path,
     sat_model_path,
     sat_lda_mat_path,
@@ -104,7 +108,7 @@ def test_align_sat_second_pass(
 ):
     lc = LexiconCompiler(position_dependent_phones=False, phones=sat_phones)
     lc.load_pronunciations(sat_dictionary_path)
-    cmvn_file_name = sat_temp_dir.joinpath("cmvn.ark")
+    cmvn_file_name = sat_cmvn_path
     trans_file_name = sat_temp_dir.joinpath("trans.ark")
     word_file_name = sat_temp_dir.joinpath("words.ark")
     textgrid_name = sat_temp_dir.joinpath("second_pass.TextGrid")
@@ -113,7 +117,7 @@ def test_align_sat_second_pass(
     utt2spk = KaldiMapping()
     utt2spk["1-1"] = "1"
     feature_archive = FeatureArchive(
-        sat_temp_dir.joinpath("mfccs.ark"),
+        sat_mfcc_path,
         utt2spk=utt2spk,
         cmvn_file_name=cmvn_file_name,
         lda_mat_file_name=sat_lda_mat_path,
