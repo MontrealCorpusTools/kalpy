@@ -1,4 +1,5 @@
 """Data classes for kalpy"""
+
 from __future__ import annotations
 
 import os
@@ -6,8 +7,9 @@ import pathlib
 import typing
 from dataclasses import dataclass
 
-import librosa
 import numpy as np
+import soundfile as sf
+import soxr
 
 from _kalpy.matrix import FloatMatrix
 from _kalpy.util import (
@@ -17,6 +19,52 @@ from _kalpy.util import (
     SequentialBaseFloatMatrixReader,
 )
 from kalpy.utils import generate_read_specifier
+
+
+def _load_audio(
+    path: typing.Union[str, os.PathLike],
+    *,
+    channel: int,
+    sr: int = 16000,
+    offset: typing.Optional[float] = 0.0,
+    duration: typing.Optional[float] = None,
+) -> np.ndarray:
+    """
+    Load one channel of an audio file as float32 samples at ``sr`` Hz.
+
+    Parameters
+    ----------
+    path: str or :class:`~os.PathLike`
+        Path to an audio file readable by `soundfile`
+    channel: int
+        Channel to return; ignored for mono files, which always return their
+        only channel
+    sr: int
+        Target sampling rate, defaults to 16000
+    offset: float, optional
+        Start reading after this time (in seconds)
+    duration: float, optional
+        Only load up to this much audio (in seconds)
+
+    Returns
+    -------
+    :class:`~numpy.ndarray`
+        Audio samples of shape ``(n,)``
+    """
+    with sf.SoundFile(path) as f:
+        native_sr = f.samplerate
+        if offset:
+            f.seek(int(offset * native_sr))
+        frames = -1 if duration is None else int(duration * native_sr)
+        y = f.read(frames=frames, dtype="float32", always_2d=True)
+    # Mono files ignore the channel, as they did with librosa.
+    y = y[:, channel] if y.shape[1] > 1 else y[:, 0]
+    if native_sr != sr:
+        n_samples = int(np.ceil(y.shape[0] * sr / native_sr))
+        y = soxr.resample(y, native_sr, sr, quality="HQ")
+        # Pad or trim to exactly n_samples, as librosa.resample(fix=True) does
+        y = np.pad(y[:n_samples], (0, max(0, n_samples - y.shape[0])))
+    return np.ascontiguousarray(y)
 
 
 @dataclass
@@ -34,18 +82,15 @@ class Segment:
         duration = None
         if self.end is not None and self.begin is not None:
             duration = self.end - self.begin
-        y, _ = librosa.load(
+        y = _load_audio(
             self.file_path,
             sr=16000,
             offset=self.begin,
             duration=duration,
-            mono=False,
+            channel=self.channel or 0,
         )
-        if len(y.shape) > 1:
-            channel = 0 if self.channel is None else self.channel
-            y = y[channel, :]
         if duration is None:
-            self.end = y.shape[0] / 16_000
+            self.end = (self.begin or 0.0) + y.shape[0] / 16_000
         return y
 
     @property
