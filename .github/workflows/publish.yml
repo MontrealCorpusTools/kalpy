@@ -1,74 +1,33 @@
-name: Build wheels and publish to PyPI
+name: Publish to PyPI
 
 on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
   release:
     types: [published]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: wheels-${{ github.ref }}
-  cancel-in-progress: true
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-wheels:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            label: linux-64
-          - os: ubuntu-24.04-arm
-            label: linux-aarch64
-          - os: macos-15-intel
-            label: osx-64
-          - os: macos-latest
-            label: osx-arm64
-
-    name: wheels ${{ matrix.label }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Build wheels
-        uses: pypa/cibuildwheel@v4.2.1
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: wheels-${{ matrix.label }}
-          path: wheelhouse/*.whl
-
-  build-sdist:
-    name: sdist
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Build source tarball
-        run: pipx run build --sdist
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sdist
-          path: dist/*.tar.gz
+  ci:
+    uses: $/.github/workflows/main.yml
+    with:
+      all-python-versions: true
 
   publish:
     name: Publish to PyPI
-    needs: [build-wheels, build-sdist]
+    needs: ci
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write  # IMPORTANT: mandatory for trusted publishing
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true

@@ -1,51 +1,134 @@
 name: CI
+
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
   # Allow rebuilds via API.
   repository_dispatch:
     types: rebuild
+  workflow_call:
+    inputs:
+      all-python-versions:
+        description: Build wheels for every Python version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
-  group: run_tests-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: j178/prek-action@v3.1.2
+
+  conda:
+    name: conda ${{ matrix.label }}
+    needs: lint
     strategy:
+      fail-fast: false
       matrix:
-        include:
+        include: &platforms
           - os: ubuntu-latest
             label: linux-64
-
-          #- os: macos-latest
-          #  label: osx-64
-          #  prefix: /Users/runner/miniconda3/envs/my-env
-
-          #- os: windows-latest
-          #  label: win-64
-          #  prefix: C:\Miniconda3\envs\my-env
-
-    name: ${{ matrix.label }}
+          - os: ubuntu-24.04-arm
+            label: linux-aarch64
+          - os: macos-15-intel
+            label: osx-64
+          - os: macos-latest
+            label: osx-arm64
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash -el {0}
     steps:
-      - uses: actions/checkout@main
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Install Conda environment with Micromamba
-        uses: conda-incubator/setup-miniconda@v3
+      - name: Install Conda environment
+        uses: conda-incubator/setup-miniconda@v4
         with:
           environment-file: environment.yml
           activate-environment: kalpy_build
           miniforge-version: latest
 
+      - name: Install compilers
+        run: conda install --yes cxx-compiler
+
       - name: Build kalpy
-        shell: bash -l {0}
         run: KALDI_ROOT="$CONDA_PREFIX" pip install -v ".[test]"
 
       - name: Run tests
-        shell: bash -l {0}
         run: pytest -x ./tests
+
+  wheels:
+    name: wheels ${{ matrix.label }}
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        include: *platforms
+    runs-on: ${{ matrix.os }}
+    env:
+      CIBW_CONTAINER_ENGINE: "docker; create_args: --volume /tmp/kaldi:/opt/kaldi"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build only the oldest and newest Python versions
+        if: ${{ !inputs.all-python-versions }}
+        run: echo "CIBW_BUILD=cp310-* cp314-*" >> "$GITHUB_ENV"
+        shell: bash
+
+      - name: Restore the dependency build
+        id: deps
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.os == 'Windows' && 'C:/kaldi' || '/tmp/kaldi' }}
+          key: deps-${{ matrix.label }}-cibuildwheel-4.3.5-${{ hashFiles('deps/**') }}
+
+      - name: Skip the dependency build
+        if: steps.deps.outputs.cache-hit == 'true'
+        run: echo "CIBW_BEFORE_ALL=" >> "$GITHUB_ENV" # Skip the before-all step in cibuildwheel
+        shell: bash
+
+      - name: Build wheels
+        uses: pypa/cibuildwheel@v4.3.5
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.label }}
+          path: wheelhouse/*.whl
+
+  sdist:
+    name: sdist
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build source tarball
+        run: pipx run build --sdist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdist
+          path: dist/*.tar.gz

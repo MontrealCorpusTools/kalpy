@@ -10,7 +10,7 @@ build-backend = "scikit_build_core.build"
 name = "kalpy-kaldi"
 description = "Pybind11 bindings for Kaldi for use with the Montreal Forced Aligner"
 readme = "README.md"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "deps/LICENSES/*.txt"]
 authors = [
     { name = "Michael McAuliffe", email = "michael.e.mcauliffe@gmail.com" },
 ]
