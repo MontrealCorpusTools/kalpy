@@ -130,6 +130,7 @@ ExternalProject_Add(kaldi
     DOWNLOAD_DIR "${KALPY_DEPS_DOWNLOAD_DIR}"
     DOWNLOAD_NAME "kaldi-${KALDI_COMMIT}.tar.gz"
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    # Unmodified copy of the conda-forge feedstock's recipe/patches/0001-Shared-libraries-on-windows.patch
     PATCH_COMMAND ${PATCH_EXECUTABLE} -p1 -i
         ${CMAKE_CURRENT_SOURCE_DIR}/patches/kaldi-0001-Shared-libraries-on-windows.patch
     CONFIGURE_COMMAND ${DEPS_ENV} "PREFIX=${PREFIX}"

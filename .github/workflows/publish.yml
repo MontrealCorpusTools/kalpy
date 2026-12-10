@@ -16,7 +16,7 @@ jobs:
   ci:
     uses: $/.github/workflows/main.yml
     with:
-      all-python-versions: true
+      build-all-python-versions: true
 
   publish:
     name: Publish to PyPI

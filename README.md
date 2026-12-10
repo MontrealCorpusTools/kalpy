@@ -9,11 +9,13 @@ Kalpy depends on Kaldi being built as shared libraries, and the easiest way to i
 conda install -c conda-forge kalpy
 ```
 
-Kalpy is also available on PyPI as `kalpy-kaldi`. The wheels for Linux (x86_64, aarch64) and macOS (x86_64, arm64) bundle Kaldi, OpenFst and OpenBLAS, so nothing else needs to be installed. To keep them small, they leave out the bindings to Kaldi's neural network, online decoding and keyword search libraries (`_kalpy.nnet`, `nnet2`, `nnet3`, `chain`, `online`, `online2`, `kws`), which the conda-forge package and source builds include:
+Kalpy is also available on PyPI as `kalpy-kaldi`. The wheels for Linux (x86_64, aarch64) and macOS (x86_64, arm64) bundle Kaldi, OpenFst and OpenBLAS[^1], so nothing else needs to be installed. To keep them small, they leave out the bindings to Kaldi's neural network, online decoding and keyword search libraries (`_kalpy.nnet`, `nnet2`, `nnet3`, `chain`, `online`, `online2`, `kws`), which the conda-forge package and source builds include:
 
 ```
 pip install kalpy-kaldi
 ```
+
+[^1]: The wheels link Kaldi and OpenBLAS statically. To use a different BLAS implementation (MKL, Accelerate, …), install the conda-forge package, which links them dynamically and supports [switching the BLAS implementation](https://conda-forge.org/docs/maintainer/knowledge_base/#switching-blas-implementation).
 
 Building FSTs (lexicons, training and decoding graphs) additionally requires [pynini](https://github.com/kylebgorman/pynini), which publishes wheels for Linux x86_64 only: use `pip install "kalpy-kaldi[fst]"` there, or `conda install -c conda-forge pynini` elsewhere.
 

@@ -11,8 +11,8 @@ on:
     types: rebuild
   workflow_call:
     inputs:
-      all-python-versions:
-        description: Build wheels for every Python version
+      build-all-python-versions:
+        description: Build wheels for every Python version (the test matrix is unchanged)
         type: boolean
         default: false
 
@@ -33,8 +33,8 @@ jobs:
           persist-credentials: false
       - uses: j178/prek-action@v3.1.2
 
-  conda:
-    name: conda ${{ matrix.label }}
+  pytest-conda:
+    name: pytest conda ${{ matrix.label }}
     needs: lint
     strategy:
       fail-fast: false
@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
 
       - name: Build only the oldest and newest Python versions
-        if: ${{ !inputs.all-python-versions }}
+        if: ${{ !inputs.build-all-python-versions }}
         run: echo "CIBW_BUILD=cp310-* cp314-*" >> "$GITHUB_ENV"
         shell: bash
 
