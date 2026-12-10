@@ -1,39 +1,36 @@
-name: Publish Python distributions to PyPI
+name: Publish to PyPI
 
 on:
   release:
     types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-n-publish:
-    name: Build and publish to PyPI
+  ci:
+    uses: $/.github/workflows/main.yml
+    with:
+      build-all-python-versions: true
+
+  publish:
+    name: Publish to PyPI
+    needs: ci
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write  # IMPORTANT: mandatory for trusted publishing
     steps:
-      - uses: actions/checkout@main
+      - uses: actions/download-artifact@v8
         with:
-          fetch-depth: 0
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-
-      - name: Install pypa/build
-        run: >-
-          python -m
-          pip install
-          build
-          --user
-
-      - name: Build a binary wheel and a source tarball
-        run: >-
-          python -m
-          build
-          --sdist
-          --outdir dist/
-          .
+          path: dist
+          merge-multiple: true
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

@@ -10,7 +10,7 @@ build-backend = "scikit_build_core.build"
 name = "kalpy-kaldi"
 description = "Pybind11 bindings for Kaldi for use with the Montreal Forced Aligner"
 readme = "README.md"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "deps/LICENSES/*.txt"]
 authors = [
     { name = "Michael McAuliffe", email = "michael.e.mcauliffe@gmail.com" },
 ]
@@ -46,6 +46,8 @@ docs = [
 minimum-version = "build-system.requires"
 build-dir = "build/{wheel_tag}"
 wheel.packages = ["kalpy"]
+cmake.build-type = "Release"
+install.strip = true
 sdist.exclude = [
     ".github/",
     "docs/",
@@ -68,6 +70,28 @@ provider = "scikit_build_core.metadata.setuptools_scm"
 
 [tool.setuptools_scm]
 version_file = "kalpy/_version.py"
+
+[tool.cibuildwheel]
+build = "cp310-* cp311-* cp312-* cp313-* cp314-*"
+skip = "*-musllinux_*"
+build-verbosity = 1
+test-extras = ["test"]
+test-command = "pytest {project}/tests -x"
+
+[tool.cibuildwheel.linux]
+before-all = [
+    "cmake -S {project}/deps -B {project}/build/deps -DCMAKE_INSTALL_PREFIX=$KALDI_ROOT",
+    "cmake --build {project}/build/deps",
+]
+environment = { KALDI_ROOT = "/opt/kaldi", SKBUILD_CMAKE_DEFINE = "KALPY_STATIC_KALDI=ON;KALPY_WITH_NNET=OFF" }
+
+[tool.cibuildwheel.macos]
+before-all = [
+    "brew install autoconf automake libtool",
+    "cmake -S {project}/deps -B {project}/build/deps -DCMAKE_INSTALL_PREFIX=$KALDI_ROOT",
+    "cmake --build {project}/build/deps",
+]
+environment = { KALDI_ROOT = "/tmp/kaldi", MACOSX_DEPLOYMENT_TARGET = "11.0", SKBUILD_CMAKE_DEFINE = "KALPY_STATIC_KALDI=ON;KALPY_WITH_NNET=OFF" }
 
 [tool.black]
 line-length = 99
