@@ -1074,7 +1074,7 @@ void pybind_plda(py::module &m) {
             py::array_t<double> & transformed_test_ivector
         ){
           py::gil_scoped_release gil_release;
-          
+
           Vector<double> ivector_one_dbl;
           auto r1 = transformed_enroll_ivector.unchecked<1>();
           ivector_one_dbl.Resize(r1.shape(0));
@@ -1100,7 +1100,7 @@ void pybind_plda(py::module &m) {
         py::arg("transformed_enroll_ivector"),
         py::arg("num_enroll_utts"),
         py::arg("transformed_test_ivector"))
-      
+
       .def("log_likelihood_ratio",
         py::vectorize([](
 

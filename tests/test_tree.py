@@ -3,7 +3,6 @@ import itertools
 
 from _kalpy.tree import ContextDependency
 from _kalpy.util import ReadKaldiObject
-
 from kalpy.gmm.utils import read_transition_model
 
 
