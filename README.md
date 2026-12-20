@@ -22,7 +22,7 @@ Building FSTs (lexicons, training and decoding graphs) additionally requires [py
 On other platforms, pip builds kalpy from source against existing Kaldi shared libraries, located with the `KALDI_ROOT` environment variable (for instance a conda environment with `conda install -c conda-forge kaldi`):
 
 ```
-export KALDI_ROOT=/path/to/conda/environment
+export KALDI_ROOT=/path/to/conda/environment  # on Windows: /path/to/conda/environment/Library
 pip install kalpy-kaldi
 ```
 

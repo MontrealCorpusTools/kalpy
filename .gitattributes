@@ -1,0 +1,4 @@
+# Kaldi cannot parse ARPA files with CRLF line endings
+*.arpa text eol=lf
+# Applied with GNU patch on Windows too: keep LF line endings
+deps/patches/*.patch -text

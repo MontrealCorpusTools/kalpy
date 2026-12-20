@@ -13,6 +13,7 @@ if(KALDI_ROOT)
     message(STATUS "Adding KALDI_ROOT directories: ${KALDI_ROOT}")
     set(CMAKE_INCLUDE_PATH "${KALDI_ROOT}/include")
     set(CMAKE_LIBRARY_PATH "${KALDI_ROOT}/lib")
+    list(APPEND CMAKE_PREFIX_PATH "${KALDI_ROOT}")
     link_directories("${KALDI_ROOT}/lib")
     include_directories("${KALDI_ROOT}/include")
     include_directories("${KALDI_ROOT}/include/kaldi")
@@ -126,10 +127,9 @@ else()
 endif()
 
 if(MSVC)
-set_target_properties(_kalpy PROPERTIES
-    DEFINE_SYMBOL "KALDI_DLL_IMPORTS"
-                "KALDI_CUMATRIX_DLL_IMPORTS"
-                "KALDI_UTIL_DLL_IMPORTS")
-endif(MSVC)
+    target_compile_definitions(_kalpy PRIVATE KALDI_DLL_IMPORTS
+                                              KALDI_CUMATRIX_DLL_IMPORTS
+                                              KALDI_UTIL_DLL_IMPORTS)
+endif()
 
 install(TARGETS _kalpy LIBRARY DESTINATION . RUNTIME DESTINATION .)
