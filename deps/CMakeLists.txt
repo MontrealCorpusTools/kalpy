@@ -63,7 +63,12 @@ if(APPLE)
     # Same as conda-forge: ignore libc++ availability annotations of the old SDK
     string(APPEND DEPS_CXXFLAGS " -D_LIBCPP_DISABLE_AVAILABILITY")
 endif()
+set(DEPS_CMAKE_ARGS -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=${PREFIX}
+    -DCMAKE_PREFIX_PATH=${PREFIX})
 set(DEPS_ENV ${CMAKE_COMMAND} -E env "CFLAGS=${DEPS_CFLAGS}" "CXXFLAGS=${DEPS_CXXFLAGS}")
+set(PATCHES_DIR "${CMAKE_CURRENT_SOURCE_DIR}/patches")
+set(DROP_LAPACK_STRLEN ${CMAKE_COMMAND} -DFILE=${PREFIX}/include/lapack.h
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/drop-lapack-strlen.cmake)
 
 # --- OpenBLAS (with LAPACK and LAPACKE, no Fortran compiler needed) ---
 # DYNAMIC_ARCH selects kernels at runtime; TARGET sets the baseline for the
@@ -95,8 +100,7 @@ ExternalProject_Add(openblas
     # arguments that lapack.h declares since LAPACK 3.9.1. conda-forge compiles
     # Kaldi against the reference LAPACK 3.9.0 headers, which predate them; do
     # the same.
-    COMMAND ${CMAKE_COMMAND} -DFILE=${PREFIX}/include/lapack.h
-            -P ${CMAKE_CURRENT_SOURCE_DIR}/drop-lapack-strlen.cmake
+    COMMAND ${DROP_LAPACK_STRLEN}
     LOG_BUILD TRUE
     LOG_OUTPUT_ON_FAILURE TRUE
 )
@@ -131,14 +135,11 @@ ExternalProject_Add(kaldi
     DOWNLOAD_NAME "kaldi-${KALDI_COMMIT}.tar.gz"
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE
     # Unmodified copy of the conda-forge feedstock's recipe/patches/0001-Shared-libraries-on-windows.patch
-    PATCH_COMMAND ${PATCH_EXECUTABLE} -p1 -i
-        ${CMAKE_CURRENT_SOURCE_DIR}/patches/kaldi-0001-Shared-libraries-on-windows.patch
+    PATCH_COMMAND ${PATCH_EXECUTABLE} -p1 -i ${PATCHES_DIR}/kaldi-0001-Shared-libraries-on-windows.patch
     CONFIGURE_COMMAND ${DEPS_ENV} "PREFIX=${PREFIX}"
         ${CMAKE_COMMAND} -S <SOURCE_DIR> -B <BINARY_DIR>
-        -DCMAKE_BUILD_TYPE=Release
-        -DCMAKE_INSTALL_PREFIX=${PREFIX}
+        ${DEPS_CMAKE_ARGS}
         -DCMAKE_INSTALL_LIBDIR=lib
-        -DCMAKE_PREFIX_PATH=${PREFIX}
         -DCONDA_ROOT=${PREFIX}
         -DBLA_VENDOR=OpenBLAS
         -DBUILD_SHARED_LIBS=OFF
