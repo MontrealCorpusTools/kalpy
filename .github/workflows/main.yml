@@ -48,6 +48,8 @@ jobs:
             label: osx-64
           - os: macos-latest
             label: osx-arm64
+          - os: windows-latest
+            label: win-64
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -69,7 +71,7 @@ jobs:
         run: conda install --yes cxx-compiler
 
       - name: Build kalpy
-        run: KALDI_ROOT="$CONDA_PREFIX" pip install -v ".[test]"
+        run: KALDI_ROOT="$CONDA_PREFIX${{ runner.os == 'Windows' && '/Library' || '' }}" pip install -v ".[test]"
 
       - name: Run tests
         run: pytest -x ./tests

@@ -93,6 +93,16 @@ before-all = [
 ]
 environment = { KALDI_ROOT = "/tmp/kaldi", MACOSX_DEPLOYMENT_TARGET = "11.0", SKBUILD_CMAKE_DEFINE = "KALPY_STATIC_KALDI=ON;KALPY_WITH_NNET=OFF" }
 
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]
+before-all = [
+    # Load the developer environment of the latest Visual Studio (cl, link, Ninja)
+    '(for /f "usebackq delims=" %i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find VC\Auxiliary\Build\vcvars64.bat`) do call "%i" >nul)',
+    "cmake -S {project}/deps -B C:/kb -G Ninja -DCMAKE_INSTALL_PREFIX=%KALDI_ROOT%",
+    "cmake --build C:/kb",
+]
+environment = { KALDI_ROOT = "C:/kaldi", SKBUILD_CMAKE_DEFINE = "KALPY_STATIC_KALDI=ON;KALPY_WITH_NNET=OFF" }
+
 [tool.black]
 line-length = 99
 

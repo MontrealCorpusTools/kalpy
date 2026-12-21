@@ -9,7 +9,7 @@ Kalpy depends on Kaldi being built as shared libraries, and the easiest way to i
 conda install -c conda-forge kalpy
 ```
 
-Kalpy is also available on PyPI as `kalpy-kaldi`. The wheels for Linux (x86_64, aarch64) and macOS (x86_64, arm64) bundle Kaldi, OpenFst and OpenBLAS[^1], so nothing else needs to be installed. To keep them small, they leave out the bindings to Kaldi's neural network, online decoding and keyword search libraries (`_kalpy.nnet`, `nnet2`, `nnet3`, `chain`, `online`, `online2`, `kws`), which the conda-forge package and source builds include:
+Kalpy is also available on PyPI as `kalpy-kaldi`. The wheels for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (x86_64) bundle Kaldi, OpenFst and OpenBLAS[^1], so nothing else needs to be installed. To keep them small, they leave out the bindings to Kaldi's neural network, online decoding and keyword search libraries (`_kalpy.nnet`, `nnet2`, `nnet3`, `chain`, `online`, `online2`, `kws`), which the conda-forge package and source builds include:
 
 ```
 pip install kalpy-kaldi
@@ -22,7 +22,7 @@ Building FSTs (lexicons, training and decoding graphs) additionally requires [py
 On other platforms, pip builds kalpy from source against existing Kaldi shared libraries, located with the `KALDI_ROOT` environment variable (for instance a conda environment with `conda install -c conda-forge kaldi`):
 
 ```
-export KALDI_ROOT=/path/to/conda/environment
+export KALDI_ROOT=/path/to/conda/environment  # on Windows: /path/to/conda/environment/Library
 pip install kalpy-kaldi
 ```
 
