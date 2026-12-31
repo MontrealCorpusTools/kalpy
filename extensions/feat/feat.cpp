@@ -7,6 +7,7 @@
 #include "feat/feature-plp.h"
 #include "feat/pitch-functions.h"
 #include "feat/feature-fbank.h"
+#include "feat/mel-computations.h"
 #include "feat/online-feature.h"
 #include "feat/wave-reader.h"
 #include "feat/signal.h"
@@ -619,6 +620,76 @@ void feat_pitch_functions(py::module& m){
         py::arg("process_opts"));
 }
 
+void feat_mel_computations(py::module& m) {
+  py::class_<MelBanks>(m, "MelBanks")
+      .def(py::init([](const MelBanksOptions &opts, const FrameExtractionOptions &frame_opts,
+                       BaseFloat vtln_warp_factor) {
+             if (frame_opts.PaddedWindowSize() < 2)
+               throw py::value_error("the window is too small");
+             auto banks = std::make_unique<MelBanks>(opts, frame_opts, vtln_warp_factor);
+             for (const auto &bin : banks->GetBins())
+               if (bin.first < 0)
+                 throw py::value_error("num_bins is too large, some mel bins are empty");
+             return banks;
+           }),
+           py::arg("opts"), py::arg("frame_opts"), py::arg("vtln_warp_factor"))
+      .def(py::init<const MelBanks &>(), py::arg("other"))
+      .def_static("MelScale", &MelBanks::MelScale, py::arg("freq"))
+      .def_static("InverseMelScale", &MelBanks::InverseMelScale, py::arg("mel_freq"))
+      .def_static("VtlnWarpFreq", &MelBanks::VtlnWarpFreq,
+                  py::arg("vtln_low_cutoff"), py::arg("vtln_high_cutoff"),
+                  py::arg("low_freq"), py::arg("high_freq"),
+                  py::arg("vtln_warp_factor"), py::arg("freq"))
+      .def_static("VtlnWarpMelFreq", &MelBanks::VtlnWarpMelFreq,
+                  py::arg("vtln_low_cutoff"), py::arg("vtln_high_cutoff"),
+                  py::arg("low_freq"), py::arg("high_freq"),
+                  py::arg("vtln_warp_factor"), py::arg("mel_freq"))
+      .def("Compute",
+           [](const MelBanks &banks, const VectorBase<BaseFloat> &power_spectrum,
+              VectorBase<BaseFloat> *mel_energies_out) {
+             if (mel_energies_out->Dim() != banks.NumBins())
+               throw py::value_error("mel_energies_out must have dimension NumBins()");
+             for (const auto &bin : banks.GetBins())
+               if (bin.first + bin.second.Dim() > power_spectrum.Dim())
+                 throw py::value_error("power_spectrum is too small for the mel banks");
+             banks.Compute(power_spectrum, mel_energies_out);
+           },
+           "Compute the mel energies (not log energies) from the power spectrum "
+           "(not log), into mel_energies_out, of dimension NumBins().",
+           py::arg("power_spectrum"), py::arg("mel_energies_out"))
+      .def("NumBins", &MelBanks::NumBins)
+      .def("GetCenterFreqs", &MelBanks::GetCenterFreqs, py::return_value_policy::copy)
+      .def("GetBins", &MelBanks::GetBins,
+           "For each bin, a tuple of its first nonzero FFT bin and its weights.",
+           py::return_value_policy::copy);
+
+  m.def("GetEqualLoudnessVector", &GetEqualLoudnessVector,
+        py::arg("mel_banks"), py::arg("ans"));
+
+  m.def("ComputeLifterCoeffs", &ComputeLifterCoeffs, py::arg("Q"), py::arg("coeffs"));
+
+  m.def("ComputeLpc",
+        [](const VectorBase<BaseFloat> &autocorr_in, Vector<BaseFloat> *lpc_out) {
+          if (autocorr_in.Dim() < 1 || lpc_out->Dim() != autocorr_in.Dim() - 1)
+            throw py::value_error("lpc_out must have one dimension less than autocorr_in");
+          return ComputeLpc(autocorr_in, lpc_out);
+        },
+        "Computes the LPC coefficients from the autocorrelation coefficients, "
+        "into lpc_out. Returns the log energy of the residual.",
+        py::arg("autocorr_in"), py::arg("lpc_out"));
+
+  m.def("lpc2cepstrum",
+        [](int32 n, const VectorBase<BaseFloat> &lpc) {
+          if (n < 0 || lpc.Dim() < n)
+            throw py::value_error("lpc must have at least n coefficients");
+          Vector<BaseFloat> cepst(n);
+          Lpc2Cepstrum(n, lpc.Data(), cepst.Data());
+          return cepst;
+        },
+        "Converts n LPC coefficients into n cepstral coefficients.",
+        py::arg("n"), py::arg("lpc"));
+}
+
 template <class Feature>
 void online_base_feature(py::module& m, const std::string& feat_type) {
   py::class_<OnlineGenericBaseFeature<Feature>, OnlineBaseFeature>(m, feat_type.c_str())
@@ -927,6 +998,7 @@ void init_feat(py::module &_m) {
   feat_pitch_functions(m);
   feat_feat_functions(m);
   feat_signal(m);
+  feat_mel_computations(m);
 
     m.def("select_voiced_frames",
         [](
